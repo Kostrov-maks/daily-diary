@@ -12,3 +12,8 @@ CREATE TABLE IF NOT EXISTS notes (
     created_at TEXT
 )
 """
+
+SELECT_ALL_NOTES = "SELECT id, title, content, created_at FROM notes ORDER BY id DESC"
+INSERT_NOTE = "INSERT INTO notes (title, content, created_at) VALUES (?, ?, ?)"
+UPDATE_NOTE = "UPDATE notes SET title = ?, content = ? WHERE id = ?"
+DELETE_NOTE = "DELETE FROM notes WHERE id = ?"
