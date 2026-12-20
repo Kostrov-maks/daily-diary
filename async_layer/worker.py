@@ -22,3 +22,15 @@ class AsyncWorker:
         """Точка входа фонового потока: крутит цикл событий до вызова stop()."""
         asyncio.set_event_loop(self.loop)
         self.loop.run_forever()
+
+    def submit(self, coro):
+        """Передаёт корутину в фоновый цикл и возвращает concurrent.futures.Future."""
+        return asyncio.run_coroutine_threadsafe(coro, self.loop)
+
+    def stop(self):
+        """Корректно останавливает цикл событий и дожидается завершения потока."""
+        if self.loop.is_closed():
+            return
+        self.loop.call_soon_threadsafe(self.loop.stop)
+        self.thread.join()
+        self.loop.close()
