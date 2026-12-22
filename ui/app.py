@@ -18,6 +18,8 @@ class DiaryApp:
         root.protocol("WM_DELETE_WINDOW", self.on_close)
 
         self.build_ui()
+        # Сначала создаём таблицу, затем загружаем список записей
+        self.run_async(self.repository.init_db(), lambda _: self.refresh_list())
 
     # ---------- построение интерфейса ----------
     def build_ui(self):
@@ -37,6 +39,39 @@ class DiaryApp:
         buttons.pack(fill=tk.X, pady=(5, 0))
         for label in ("Новая", "Сохранить", "Удалить"):
             tk.Button(buttons, text=label).pack(side=tk.LEFT, padx=2)
+
+    # ---------- связка с async-слоем ----------
+    def run_async(self, coro, callback=None):
+        """Запускает корутину в фоновом цикле; результат передаёт в главный поток."""
+        future = self.worker.submit(coro)
+        future.add_done_callback(lambda fut: self._on_done(fut, callback))
+
+    def _on_done(self, future, callback):
+        """Вызывается в фоновом потоке, когда корутина завершилась."""
+        try:
+            result = future.result()
+        except Exception as err:  # ошибку БД показываем пользователю
+            self.root.after(0, messagebox.showerror, "Ошибка", str(err))
+            return
+        if callback is not None:
+            # root.after планирует вызов callback в главном потоке Tkinter
+            self.root.after(0, callback, result)
+
+    # ---------- список записей ----------
+    def refresh_list(self, select_id=None):
+        """Асинхронно перечитывает записи из БД и обновляет Listbox."""
+        self.run_async(
+            self.repository.list_notes(),
+            lambda rows: self.fill_list(rows, select_id),
+        )
+
+    def fill_list(self, rows, select_id=None):
+        self.notes = rows
+        self.listbox.delete(0, tk.END)
+        for note_id, title, _, created_at in rows:
+            self.listbox.insert(tk.END, f"{title or 'Без названия'}  ({created_at})")
+            if note_id == select_id:
+                self.listbox.selection_set(tk.END)
 
     # ---------- закрытие окна ----------
     def on_close(self):
