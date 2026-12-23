@@ -1,1 +1,4 @@
-"""Пакет графического интерфейса на Tkinter."""
+"""UI-слой: графический интерфейс ежедневника на Tkinter."""
+from ui.app import DiaryApp
+
+__all__ = ["DiaryApp"]
